@@ -2,11 +2,11 @@
 // @name         bts_web_tool
 // @name:zh-CN   bts_web_tool
 // @namespace    https://btsow.live/
-// @version      2.1.0
+// @version      2.2.0
 // @updateURL    https://raw.githubusercontent.com/Elijah-Neverdie/bts_web_tool/main/bts_web_tool.user.js
 // @downloadURL  https://raw.githubusercontent.com/Elijah-Neverdie/bts_web_tool/main/bts_web_tool.user.js
-// @description  Cold layout for official BTSOW search sites. Copy magnets, and send a search result or the detail page to the NAS Xunlei engine.
-// @description:zh-CN  给 BTSOW 官方搜索站套上性冷淡排版。可以复制磁力，也可以从搜索结果或详情页把磁力发给 NAS 迅雷。
+// @description  Cold layout for official BTSOW search sites. Send a search result or the detail page to the NAS Xunlei engine.
+// @description:zh-CN  给 BTSOW 官方搜索站套上性冷淡排版。搜索结果用下载图标把磁力发给 NAS 迅雷，详情页也可以发送。
 // @match        *://btsow.lat/*
 // @match        *://*.btsow.lat/*
 // @match        *://btsow.com/*
