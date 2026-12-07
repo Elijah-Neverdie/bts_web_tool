@@ -2,7 +2,7 @@
 // @name         bts_web_tool
 // @name:zh-CN   bts_web_tool
 // @namespace    https://btsow.live/
-// @version      2.2.0
+// @version      2.2.1
 // @updateURL    https://raw.githubusercontent.com/Elijah-Neverdie/bts_web_tool/main/bts_web_tool.user.js
 // @downloadURL  https://raw.githubusercontent.com/Elijah-Neverdie/bts_web_tool/main/bts_web_tool.user.js
 // @description  Cold layout for official BTSOW search sites. Send a search result or the detail page to the NAS Xunlei engine.
