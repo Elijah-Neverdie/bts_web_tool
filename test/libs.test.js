@@ -64,19 +64,33 @@ function createDom(url, html) {
     for (i = 0; i < route.length; i++) {
       if (route[i].match(req)) { matched = route[i]; break; }
     }
-    const respond = function () {
+    const result = matched ? matched.reply(req) : null;
+    let settled = false;
+    function fire() {
+      if (settled || req.aborted) return;
+      settled = true;
+      req.loaded = true;
       if (!matched) {
         if (req.onerror) req.onerror({ status: 0 });
         return;
       }
-      const result = matched.reply(req);
       if (result && result.via === 'error') {
         if (req.onerror) req.onerror(result);
         return;
       }
       if (req.onload) req.onload(result || { status: 200, responseText: '', finalUrl: req.url, responseHeaders: '' });
+    }
+    const handle = {
+      abort: function () {
+        req.aborted = true;
+      }
     };
-    respond();
+    if (result && result.hold) {
+      req.release = fire;
+      return handle;
+    }
+    fire();
+    return handle;
   };
   function inject(source) {
     const script = window.document.createElement('script');
@@ -100,6 +114,10 @@ function ok(text, finalUrl, headers) {
   return { status: 200, responseText: text || '', finalUrl: finalUrl || '', responseHeaders: headers || '' };
 }
 
+function list(value) {
+  return Array.prototype.slice.call(value || []);
+}
+
 test('userscript requires the libraries and the official domains', function () {
   assert.equal(userSource.includes('html.btsow-cold'), false);
   assert.equal(userSource.includes('drive/v1'), false);
@@ -113,7 +131,9 @@ test('userscript requires the libraries and the official domains', function () {
   ['btsow.lat', 'btsow.com', 'btsow.live', 'tellme.pw', '10.10.10.10', '10.144.0.1', 'GM_xmlhttpRequest', 'GM_getValue', 'GM_setValue', 'nas-xunlei-button.lib.js', 'btsow-cold.lib.js'].forEach(function (needle) {
     assert.equal(userSource.includes(needle), true, needle);
   });
-  assert.match(userSource, /@version\s+2\.1\.0/);
+  assert.match(userSource, /@version\s+2\.2\.0/);
+  assert.match(nasSource, /VERSION = '2\.2\.0'/);
+  assert.match(coldSource, /VERSION = '2\.2\.0'/);
   assert.match(nasSource, /resolveAvailableBtsowOrigin|NasXunleiButton/);
   assert.match(coldSource, /resolveAvailableBtsowOrigin/);
   assert.match(coldSource, /bts\.min\.js/);
@@ -150,7 +170,9 @@ test('resolveAvailableBtsowOrigin prefers a portal host that serves the app', as
   assert.equal(window.BtsowCold.isHost('btsow.icu'), false);
   assert.equal(window.BtsowCold.isHost('btsow.lol'), false);
   const calls = window.__requests.map(function (req) { return req.url; });
-  assert.equal(calls.some(function (url) { return url.indexOf('btsow.lat') !== -1; }), false);
+  assert.equal(calls.some(function (url) { return url.indexOf('https://btsow.lat/') !== -1; }), true);
+  assert.equal(calls.some(function (url) { return url.indexOf('btsow.icu') !== -1; }), false);
+  assert.equal(calls.some(function (url) { return url.indexOf('btsow.lol') !== -1; }), false);
   assert.equal(JSON.parse(window.GM_getValue('btsow_origin')).origin, 'https://btsow.example');
   const before = window.__requests.length;
   assert.equal(await window.resolveAvailableBtsowOrigin(), 'https://btsow.example');
@@ -236,7 +258,7 @@ test('origin cache falls back to localStorage and prefers GM', async function ()
   other.close();
 });
 
-test('search rows put Download To Nas on the left and keep copy', async function () {
+test('search rows use an icon download button and no copy button', async function () {
   const html = [
     '<div class="data-list"><div class="data-row"><div>',
     '<a class="file" href="/magnet/detail/' + HASH_UPPER + '">Example Name</a>',
@@ -245,32 +267,30 @@ test('search rows put Download To Nas on the left and keep copy', async function
     '</div>'
   ].join('');
   const window = createDom('https://btsow.lat/search/TEST', html);
-  let copied = '';
-  Object.defineProperty(window.navigator, 'clipboard', {
-    configurable: true,
-    value: { writeText: function (text) { copied = text; return Promise.resolve(); } }
-  });
-  Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true });
   assert.equal(window.startBtsow(), true);
   await new Promise(function (resolve) { setTimeout(resolve, 0); });
   const rows = window.document.querySelectorAll('.data-row');
   const firstTitle = rows[0].querySelector('a.file');
   const firstNas = firstTitle.previousElementSibling;
-  const firstCopy = firstTitle.nextElementSibling;
   assert.equal(firstNas.classList.contains('nasxl-btn'), true);
   assert.equal(firstNas.classList.contains('nasxl-btn--row'), true);
-  assert.equal(firstNas.textContent, 'Download To Nas');
-  assert.equal(firstCopy.className, 'cold-copy');
+  assert.equal(firstNas.classList.contains('nasxl-btn--icon'), true);
+  assert.equal(firstNas.getAttribute('aria-label'), 'Download To Nas');
+  assert.equal(firstNas.getAttribute('title'), 'Download To Nas');
+  assert.ok(firstNas.querySelector('svg'));
+  assert.equal(firstNas.textContent.replace(/\s+/g, ''), '');
+  assert.equal(firstTitle.nextElementSibling, null);
+  assert.equal(window.document.querySelector('.cold-copy'), null);
+  assert.equal(window.document.body.textContent.indexOf('复制'), -1);
+  assert.equal(window.document.body.textContent.indexOf('Download To Nas'), -1);
   assert.equal(window.document.documentElement.classList.contains('btsow-cold'), true);
   assert.ok(window.document.getElementById('btsow-cold-style'));
-  firstCopy.click();
-  await new Promise(function (resolve) { setTimeout(resolve, 0); });
-  assert.equal(copied, 'magnet:?xt=urn:btih:' + HASH_UPPER + '&dn=Example%20Name');
 
   const mobile = rows[1].querySelector('a.mobile-row-link');
-  assert.equal(mobile.previousElementSibling.classList.contains('nasxl-btn--row'), true);
+  assert.equal(mobile.previousElementSibling.classList.contains('nasxl-btn--icon'), true);
+  assert.equal(mobile.previousElementSibling.getAttribute('aria-label'), 'Download To Nas');
   assert.equal(mobile.contains(mobile.previousElementSibling), false);
-  assert.equal(mobile.nextElementSibling.className, 'cold-copy');
+  assert.equal(mobile.nextElementSibling, null);
 
   const before = window.__requests.filter(function (req) { return req.url.indexOf(':2345') !== -1; }).length;
   firstNas.click();
@@ -307,7 +327,8 @@ test('hooks can replace or skip the NAS buttons', function () {
   const skipped = createDom('https://btsow.lat/search/TEST', html);
   skipped.startBtsow({ mountRowNas: false });
   assert.equal(skipped.document.querySelector('.nasxl-btn'), null);
-  assert.ok(skipped.document.querySelector('.cold-copy'));
+  assert.equal(skipped.document.querySelector('.cold-copy'), null);
+  assert.equal(skipped.document.querySelector('button'), null);
   skipped.close();
 
   const custom = createDom('https://btsow.lat/search/TEST', html);
@@ -444,6 +465,7 @@ test('401 onerror is an auth failure and localStorage keeps nas_cfg', async func
   window.GM_setValue = function () { throw new Error('gm down'); };
   const stored = window.NasXunleiButton.getConfig();
   assert.equal(stored.ip, '10.144.0.1');
+  assert.deepEqual(list(stored.ips), ['10.144.0.1']);
   assert.equal(stored.user, 'stored');
   assert.equal(stored.pass, 'pw');
   window.__routes.push(route(function () { return true; }, function () {
@@ -490,4 +512,184 @@ test('ctrl-click opens the NAS page only when GM_openInTab exists', async functi
   assert.equal(wired.posts.length, 1);
   window.close();
   plain.close();
+});
+
+test('parallel probe returns the first usable origin, aborts the rest, and caches until failure', async function () {
+  const window = createDom('https://missav.example/');
+  function holdApp(req) {
+    return Object.assign({ hold: true }, ok(appHtml(), req.url));
+  }
+  window.__routes.push(route(includes('tellme.pw/btsow'), function () {
+    return Object.assign({ hold: true }, ok(portalHtml(['https://btsow.lat', 'https://btsow.com', 'https://btsow.example']), 'https://tellme.pw/btsow'));
+  }));
+  window.__routes.push(route(includes('https://btsow.lat/'), holdApp));
+  window.__routes.push(route(includes('https://btsow.com/'), holdApp));
+  window.__routes.push(route(includes('https://btsow.live/'), function () {
+    return Object.assign({ hold: true }, ok('<div class="tm-page"></div>', 'https://tellme.pw/btsow'));
+  }));
+  window.__routes.push(route(includes('https://btsow.example/'), holdApp));
+
+  const pending = window.BtsowCold.searchUrl('SSIS-001');
+  function byHost(host) {
+    return window.__requests.filter(function (req) { return req.url.indexOf(host) !== -1; });
+  }
+  assert.ok(byHost('tellme.pw').length >= 1);
+  assert.equal(byHost('https://btsow.lat/').length, 1);
+  assert.equal(byHost('https://btsow.com/').length, 1);
+  assert.equal(byHost('https://btsow.live/').length, 1);
+  assert.equal(byHost('btsow.example').length, 0);
+  byHost('https://btsow.com/')[0].release();
+  assert.equal(await pending, 'https://btsow.com/search/SSIS-001');
+  assert.equal(byHost('https://btsow.lat/')[0].aborted, true);
+  assert.equal(byHost('https://btsow.live/')[0].aborted, true);
+  assert.equal(byHost('https://btsow.lat/')[0].loaded, undefined);
+  assert.equal(byHost('https://btsow.live/')[0].loaded, undefined);
+  assert.ok(!byHost('tellme.pw')[0].aborted);
+  assert.equal(byHost('tellme.pw')[0].loaded, undefined);
+  assert.equal(byHost('btsow.example').length, 0);
+
+  const before = window.__requests.length;
+  window.GM_setValue('btsow_origin', JSON.stringify({ origin: 'https://btsow.com', at: 1 }));
+  window.GM_setValue('btsow_official_hosts', JSON.stringify({ hosts: ['btsow.com'], at: Date.now() }));
+  assert.equal(await window.BtsowCold.searchUrl('SSIS-002'), 'https://btsow.com/search/SSIS-002');
+  assert.equal(window.__requests.length, before);
+
+  window.__routes.length = 0;
+  window.__routes.push(route(includes('tellme.pw/btsow'), function () {
+    return ok(portalHtml(['https://btsow.lat']), 'https://tellme.pw/btsow');
+  }));
+  window.__routes.push(route(includes('https://btsow.com/'), function () { return { via: 'error' }; }));
+  window.__routes.push(route(includes('https://btsow.live/'), function () { return { via: 'error' }; }));
+  window.__routes.push(route(includes('https://btsow.lat/'), function (req) { return ok(appHtml(), req.url); }));
+  assert.equal(await window.resolveAvailableBtsowOrigin({ failedOrigin: 'https://btsow.com' }), 'https://btsow.lat');
+  assert.equal(await window.BtsowCold.searchUrl('SSIS-003'), 'https://btsow.lat/search/SSIS-003');
+  window.close();
+});
+
+test('settings accept an ordered list with IPv6 and keep a legacy single IP', async function () {
+  const window = createDom('https://btsow.lat/settings');
+  window.GM_setValue('nas_cfg', JSON.stringify({ ip: '10.144.0.1', user: 'me', pass: 'pw' }));
+  window.NasXunleiButton.openSettings();
+  const area = window.document.querySelector('[data-f="ips"]');
+  assert.equal(area.value, '10.144.0.1');
+  area.value = '10.1.1.1\n[2001:DB8::8]\nhttp://10.4.4.4:2345/webman\n10.1.1.1';
+  window.document.querySelector('[data-f="user"]').value = 'me';
+  window.document.querySelector('[data-f="pass"]').value = 'secret';
+  window.document.querySelector('[data-a="save"]').click();
+  await new Promise(function (resolve) { setTimeout(resolve, 0); });
+  assert.equal(window.document.getElementById('nasxl-nas-dialog'), null);
+  const cfg = window.NasXunleiButton.getConfig();
+  const ips = ['10.1.1.1', '2001:db8::8', '10.4.4.4'];
+  assert.deepEqual(list(cfg.ips), ips);
+  assert.equal(cfg.ip, '10.1.1.1');
+  assert.equal(cfg.user, 'me');
+  assert.equal(cfg.pass, 'secret');
+  const stored = JSON.parse(window.GM_getValue('nas_cfg'));
+  assert.equal(stored.ip, '10.1.1.1');
+  assert.deepEqual(stored.ips, ips);
+  assert.deepEqual(JSON.parse(window.localStorage.getItem('via-missav-nas_cfg')).ips, ips);
+  window.close();
+});
+
+test('NAS submit fails over in order, brackets IPv6, and stops after the first accept', async function () {
+  const MB = 1024 * 1024;
+  const down = '10.1.1.1';
+  const ipv6 = '2001:db8::44';
+  const later = '10.9.9.9';
+  let sawLaterDuringFirst = false;
+  const window = createDom('https://btsow.lat/failover');
+  window.GM_setValue('nas_cfg', JSON.stringify({
+    ip: down,
+    ips: [down, ipv6, later],
+    user: 'me',
+    pass: 'secret'
+  }));
+  window.__routes.push(route(function (req) { return req.url.indexOf(down) !== -1; }, function () {
+    sawLaterDuringFirst = window.__requests.some(function (req) {
+      return req.url.indexOf(ipv6) !== -1 || req.url.indexOf(later) !== -1;
+    });
+    return { via: 'error' };
+  }));
+  window.__routes.push(route(function (req) { return req.url.indexOf(later) !== -1; }, function () {
+    return ok('should-not-run');
+  }));
+  const wired = nasRoutes({ root: rootWith([file('a.mp4', 80 * MB, 0)]) });
+  window.__routes.push.apply(window.__routes, wired.routes);
+  const result = await window.NasXunleiButton.submit('magnet:?xt=urn:btih:' + HASH);
+  assert.equal(sawLaterDuringFirst, false);
+  assert.equal(result.status, 'ok');
+  assert.equal(wired.posts.length, 1);
+  assert.equal(wired.posts[0].params.url.indexOf('btih:' + HASH) !== -1, true);
+  const taskUrl = window.__requests.filter(function (req) {
+    return req.method === 'POST' && req.url.indexOf('drive/v1/task') !== -1 && req.url.indexOf('drive/v1/tasks') === -1;
+  }).map(function (req) { return req.url; });
+  assert.equal(taskUrl.length, 1);
+  assert.equal(taskUrl[0].indexOf('http://[' + ipv6 + ']:2345/'), 0);
+  assert.equal(window.__requests.some(function (req) { return req.url.indexOf(later) !== -1; }), false);
+
+  const stop = createDom('https://btsow.lat/stop');
+  stop.GM_setValue('nas_cfg', JSON.stringify({
+    ips: ['10.8.8.1', '10.8.8.2'],
+    user: 'me',
+    pass: 'secret'
+  }));
+  const stopped = nasRoutes({ root: rootWith([file('a.mp4', 80 * MB, 0)]) });
+  stop.__routes.push.apply(stop.__routes, stopped.routes);
+  const accepted = await stop.NasXunleiButton.submit('magnet:?xt=urn:btih:' + HASH);
+  assert.equal(accepted.status, 'ok');
+  assert.equal(stopped.posts.length, 1);
+  assert.equal(stop.__requests.every(function (req) { return req.url.indexOf('10.8.8.1') !== -1; }), true);
+  assert.equal(stop.__requests.some(function (req) { return req.url.indexOf('10.8.8.2') !== -1; }), false);
+
+  const legacy = createDom('https://btsow.lat/legacy');
+  legacy.GM_setValue('nas_cfg', JSON.stringify({ ip: '10.144.0.1', user: 'me', pass: 'secret' }));
+  const legacyRoutes = nasRoutes({ root: rootWith([file('a.mp4', 80 * MB, 0)]) });
+  legacy.__routes.push.apply(legacy.__routes, legacyRoutes.routes);
+  const legacyResult = await legacy.NasXunleiButton.submit('magnet:?xt=urn:btih:' + HASH);
+  assert.equal(legacyResult.status, 'ok');
+  assert.equal(legacy.__requests.every(function (req) { return req.url.indexOf('10.144.0.1') !== -1; }), true);
+  assert.equal(legacy.__requests.some(function (req) { return req.url.indexOf('10.10.10.10') !== -1; }), false);
+
+  const ambiguous = createDom('https://btsow.lat/ambiguous');
+  ambiguous.GM_setValue('nas_cfg', JSON.stringify({
+    ips: ['10.6.6.1', '10.6.6.2'],
+    user: 'me',
+    pass: 'secret'
+  }));
+  const ambiguousRoutes = nasRoutes({ root: rootWith([file('a.mp4', 80 * MB, 0)]) });
+  ambiguous.__routes.unshift(route(function (req) {
+    return req.method === 'POST' && req.url.indexOf('drive/v1/task') !== -1 && req.url.indexOf('drive/v1/tasks') === -1;
+  }, function () {
+    return { via: 'error' };
+  }));
+  ambiguous.__routes.push.apply(ambiguous.__routes, ambiguousRoutes.routes);
+  await assert.rejects(ambiguous.NasXunleiButton.submit('magnet:?xt=urn:btih:' + HASH), function (err) {
+    assert.match(err.message, /不再尝试下一个地址/);
+    return true;
+  });
+  assert.equal(ambiguous.__requests.some(function (req) { return req.url.indexOf('10.6.6.2') !== -1; }), false);
+  assert.equal(ambiguousRoutes.posts.length, 0);
+
+  const defaults = createDom('https://btsow.lat/defaults');
+  defaults.GM_setValue('nas_cfg', JSON.stringify({ user: 'me', pass: 'secret' }));
+  let sawSecondDuringFirst = false;
+  defaults.__routes.push(route(function (req) { return req.url.indexOf('10.10.10.10') !== -1; }, function () {
+    sawSecondDuringFirst = defaults.__requests.some(function (req) { return req.url.indexOf('10.144.0.1') !== -1; });
+    return { via: 'error' };
+  }));
+  const defaultRoutes = nasRoutes({ root: rootWith([file('a.mp4', 80 * MB, 0)]) });
+  defaults.__routes.push.apply(defaults.__routes, defaultRoutes.routes);
+  const defaultResult = await defaults.NasXunleiButton.submit('magnet:?xt=urn:btih:' + HASH);
+  assert.equal(sawSecondDuringFirst, false);
+  assert.equal(defaultResult.status, 'ok');
+  assert.equal(defaultRoutes.posts.length, 1);
+  assert.equal(defaults.__requests.some(function (req) {
+    return req.method === 'POST' && req.url.indexOf('http://10.144.0.1:2345/') === 0 && req.url.indexOf('drive/v1/tasks') === -1 && req.url.indexOf('drive/v1/task') !== -1;
+  }), true);
+
+  window.close();
+  stop.close();
+  legacy.close();
+  ambiguous.close();
+  defaults.close();
 });
