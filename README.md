@@ -1,6 +1,6 @@
 # bts_web_tool
 
-给 BTSOW 官方搜索站用的 Violentmonkey / Tampermonkey 脚本，版本 **2.2.0**。
+给 BTSOW 官方搜索站用的 Violentmonkey / Tampermonkey 脚本，版本 **2.2.1**。
 
 安装地址：
 
@@ -122,6 +122,8 @@ BtsowCold.searchUrl('DAL-013'); // Promise，例如 https://btsow.lat/search/DAL
 官方主机列表单独存在 GM 键 `btsow_official_hosts`（localStorage 键 `via-missav-btsow_official_hosts`）。`isHost()` 对内置三个域名、它们的子域名，以及列表里的主机都返回 true。`tellme.pw` 返回 false。
 
 搜索结果标题左侧是下载图标，可访问名称和提示都是 “Download To Nas”。点击只提交该行磁力。没有复制按钮。
+
+手机上整条结果就是一个指向详情的链接，图标放在这个链接里面、标题的前面。窄屏（和站点自己的手机列表一样，大约 600px 以下）不再套桌面的三列表格，表头隐藏，因为每条结果里已经有 Size / Convert Date。图标不会再被换行挤到别的结果旁边。
 
 ## Via 里打开搜索
 

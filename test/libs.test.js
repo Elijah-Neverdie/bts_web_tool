@@ -131,9 +131,9 @@ test('userscript requires the libraries and the official domains', function () {
   ['btsow.lat', 'btsow.com', 'btsow.live', 'tellme.pw', '10.10.10.10', '10.144.0.1', 'GM_xmlhttpRequest', 'GM_getValue', 'GM_setValue', 'nas-xunlei-button.lib.js', 'btsow-cold.lib.js'].forEach(function (needle) {
     assert.equal(userSource.includes(needle), true, needle);
   });
-  assert.match(userSource, /@version\s+2\.2\.0/);
-  assert.match(nasSource, /VERSION = '2\.2\.0'/);
-  assert.match(coldSource, /VERSION = '2\.2\.0'/);
+  assert.match(userSource, /@version\s+2\.2\.1/);
+  assert.match(nasSource, /VERSION = '2\.2\.1'/);
+  assert.match(coldSource, /VERSION = '2\.2\.1'/);
   assert.match(nasSource, /resolveAvailableBtsowOrigin|NasXunleiButton/);
   assert.match(coldSource, /resolveAvailableBtsowOrigin/);
   assert.match(coldSource, /bts\.min\.js/);
@@ -305,6 +305,50 @@ test('search rows use an icon download button and no copy button', async functio
   await new Promise(function (resolve) { setTimeout(resolve, 120); });
   assert.equal(rows[0].querySelectorAll('.nasxl-btn').length, 1);
   assert.equal(added.querySelectorAll('.nasxl-btn').length, 1);
+  const css = window.document.getElementById('btsow-cold-style').textContent;
+  assert.match(css, /@media \(min-width: 600px\)/);
+  assert.match(css, /html\.btsow-cold \.data-list:not\(\.detail\) > \.thead\.data-row \{\s*display: none !important;/);
+  window.close();
+});
+
+test('mobile search rows keep the download icon on the title line', async function () {
+  const html = [
+    '<div class="data-list">',
+    '<div class="row thead data-row">',
+    '<div class="col-sm-8 field">Torrent Description</div>',
+    '<div class="col-sm-2 field">Size</div>',
+    '<div class="col-sm-2 field">Convert Date</div>',
+    '</div>',
+    '<div class="q-infinite-scroll">',
+    '<a class="row data-row mobile-row-link" href="/magnet/detail/' + HASH_UPPER + '">',
+    '<div class="col-xs-12"><span class="file">SNOS-428-LTX</span>',
+    '<div class="col-xs-12 size-date">Size:4.2GB / Convert Date:2026-12-05</div></div>',
+    '</a>',
+    '<a class="row data-row mobile-row-link" href="/magnet/detail/' + HASH + '">',
+    '<div class="col-xs-12"><span class="file">Second title that is long enough to wrap</span>',
+    '<div class="col-xs-12 size-date">Size:1GB / Convert Date:2026-12-04</div></div>',
+    '</a>',
+    '</div></div>'
+  ].join('');
+  const window = createDom('https://btsow.lat/search/SNOS-428', html);
+  assert.equal(window.startBtsow(), true);
+  await new Promise(function (resolve) { setTimeout(resolve, 0); });
+  const scroll = window.document.querySelector('.q-infinite-scroll');
+  const links = scroll.querySelectorAll('a.mobile-row-link');
+  assert.equal(scroll.classList.contains('cold-title'), false);
+  assert.equal(scroll.querySelectorAll(':scope > .nasxl-btn').length, 0);
+  assert.equal(links.length, 2);
+  Array.prototype.forEach.call(links, function (link) {
+    const file = link.querySelector('.file');
+    const button = file.previousElementSibling;
+    assert.equal(link.contains(button), true);
+    assert.equal(button.classList.contains('nasxl-btn--icon'), true);
+    assert.equal(button.getAttribute('aria-label'), 'Download To Nas');
+    assert.equal(file.parentNode.classList.contains('cold-title'), true);
+    assert.equal(file.parentNode.querySelector('.size-date') !== null, true);
+    assert.equal(link.querySelectorAll('.nasxl-btn').length, 1);
+  });
+  assert.equal(window.document.querySelector('.thead').querySelector('.nasxl-btn'), null);
   window.close();
 });
 
