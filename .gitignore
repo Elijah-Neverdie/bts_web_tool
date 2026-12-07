@@ -1,2 +1,3 @@
 # 本地旧版本备份，不进仓库
 backup/
+node_modules/
