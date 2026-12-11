@@ -1,6 +1,6 @@
 # bts_web_tool
 
-给 BTSOW 官方搜索站用的 Violentmonkey / Tampermonkey 脚本，版本 **2.2.0**。
+给 BTSOW 官方搜索站用的 Violentmonkey / Tampermonkey 脚本，版本 **2.3.0**。
 
 安装地址：
 
@@ -12,16 +12,16 @@ Via 脚本不要 `@require` 这个 `.user.js`。只要下面两个库。
 
 ## 官方域名
 
-防走失页是 https://tellme.pw/btsow 。2026-12-07 这一页的 `.tm-links` 只有：
+防走失页是 https://tellme.pw/btsow 。2026-12-11 这一页的 `.tm-links` 列出：
 
-- https://btsow.lat （正在提供搜索；首页和 `/search/...` 都是带 `/res/js/bts.min.js` 的应用）
-- https://btsow.com （会跳到 https://btsow.lat/ ，搜索路径不会留下来）
+- https://btsow.yachts （正在提供搜索；首页和 `/search/btsow` 都返回 200，页面带 `/res/js/bts.min.js`）
+- https://btsow.com （会跳到 https://btsow.yachts/ ，并继续提供搜索应用）
 
-https://btsow.live/ 目前会跳到防走失页，所以它是目录，不是搜索源。这三个域名都写在库里，探测一开始就并行进行，不必先等 tellme.pw。防走失页如果以后多了新的官方主机，刷新会把新主机加进同一次竞速，但不会挡住已经成功的探测。不会把防走失页本身当成搜索站，也不会把 tellme.pw 上没有的第三方镜像当成官方域名。
+https://btsow.lat 在同一次检查里连不上（broken pipe）。https://btsow.live 仍是内置候选。这四个域名都写在库里，探测一开始就并行进行，不必先等 tellme.pw。防走失页如果以后多了新的官方主机，刷新会把新主机加进同一次竞速，但不会挡住已经成功的探测。不会把防走失页本身当成搜索站，也不会把 tellme.pw 上没有的第三方镜像当成官方域名。
 
 可用的源站必须真的在提供搜索应用（页面里有 `bts.min.js` 或 `bts-site-index`），并且最终主机不是 `tellme.pw`。第一个确认可用的源站胜出，其余探测会中止。成功的源站会缓存下来，一直用到它真的失败；失败后再丢掉缓存，重新并行探测。不再按 12 小时过期。
 
-`@match` 覆盖这三个域名和它们的子域名。之后防走失页如果多了一个新域名，`BtsowCold.isHost()` 会在刷新列表后认出来；油猴脚本要在那个域名上自动运行，还得给 `@match` 加一行。
+`@match` 覆盖这四个域名和它们的子域名。第一次打开 `btsow.yachts` 及其子域名就会套上性冷淡排版，不必先等防走失页写进缓存。之后防走失页如果多了一个新域名，`BtsowCold.isHost()` 会在刷新列表后认出来；油猴脚本要在那个域名上自动运行，还得给 `@match` 加一行。
 
 ## 库
 
@@ -86,6 +86,8 @@ https://raw.githubusercontent.com/Elijah-Neverdie/bts_web_tool/main/lib/btsow-co
 // @grant    GM_getValue
 // @grant    GM_setValue
 // @connect  tellme.pw
+// @connect  btsow.yachts
+// @connect  *.btsow.yachts
 // @connect  btsow.lat
 // @connect  btsow.com
 // @connect  btsow.live
@@ -114,12 +116,12 @@ BtsowCold.searchUrl('DAL-013'); // Promise，例如 https://btsow.lat/search/DAL
 `resolveAvailableBtsowOrigin()` 和 `BtsowCold.searchUrl(code)` 走同一条路径：
 
 1. GM 键 `btsow_origin` 里已经有成功过的源站就直接用，不看它存了多久。没有 GM 时读 localStorage 键 `via-missav-btsow_origin`。
-2. 否则立刻并行探测内置的 `btsow.lat`、`btsow.com`、`btsow.live`，以及缓存里的官方主机。不等 tellme.pw。
+2. 否则立刻并行探测内置的 `btsow.yachts`、`btsow.lat`、`btsow.com`、`btsow.live`，以及缓存里的官方主机。不等 tellme.pw。
 3. 同时请求 https://tellme.pw/btsow ，解析 `.tm-links`。新出现的官方主机会加入这一次竞速，但不会让已经成功的结果继续等。
 4. 页面里要有 `bts.min.js`（或 `bts-site-index`），并且最终主机不是 `tellme.pw`。脚本会读 `finalUrl` / `responseURL`。如果引擎不跟随跳转，就看 `Location` 再探测下一跳。`btsow.com` 这种别名会得到跳转之后真正的源站。第一个确认可用的源站胜出，其余探测中止。
 5. 把胜出的源站写回缓存。调用方发现它打不开时再传 `{ failedOrigin: origin }`，丢掉缓存并重新并行探测。
 
-官方主机列表单独存在 GM 键 `btsow_official_hosts`（localStorage 键 `via-missav-btsow_official_hosts`）。`isHost()` 对内置三个域名、它们的子域名，以及列表里的主机都返回 true。`tellme.pw` 返回 false。
+官方主机列表单独存在 GM 键 `btsow_official_hosts`（localStorage 键 `via-missav-btsow_official_hosts`）。`isHost()` 对内置四个域名、它们的子域名，以及列表里的主机都返回 true。`tellme.pw` 返回 false。
 
 搜索结果标题左侧是下载图标，可访问名称和提示都是 “Download To Nas”。点击只提交该行磁力。没有复制按钮。
 
