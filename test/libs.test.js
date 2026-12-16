@@ -23,6 +23,48 @@ function portalHtml(hosts) {
   return '<a class="tm-brand" href="https://btsow.icu"></a><div class="tm-links">' + links + '</div><a href="https://btsow.lol">no</a>';
 }
 
+function icuHtml(hosts) {
+  const links = (hosts || ['https://bt1.btsow.me', 'https://bt2.btsow.me']).map(function (href) {
+    return '<a href="' + href + '">' + href + '</a>';
+  }).join('');
+  return '<html><body><h1>BTSOW</h1>' + links + '<a href="https://btsow.motorcycles">old</a></body></html>';
+}
+
+function shellHtml(inner) {
+  const target = inner || 'https://so2.btsow.top';
+  const b64 = Buffer.from(target).toString('base64');
+  return '<!DOCTYPE html><html><head><script>window.__btsowShell = atob("' + b64 + '");</script></head><body><iframe src="' + target + '/"></iframe></body></html>';
+}
+
+function classicSearchHtml(hash) {
+  const h = hash || HASH_UPPER;
+  return [
+    '<div class="data-list">',
+    '<div class="row hidden-xs"><div class="col-sm-8 field">Torrent Description</div><div class="col-sm-2 field">Size</div><div class="col-sm-2 field">Convert Date</div></div>',
+    '<div class="row">',
+    '<a href="//so2.btsow.top/magnet/detail/hash/' + h + '" title="Classic Name">',
+    '<div class="col-xs-12 col-sm-8 file"><em>Classic</em> Name</div>',
+    '<div class="col-xs-12 size-date visible-xs-block">Size:1.25GB / Convert Date:2023-09-19</div>',
+    '</a>',
+    '<div class="col-sm-2 hidden-xs text-right size">1.25GB</div>',
+    '<div class="col-sm-2 hidden-xs text-right date">2023-09-19</div>',
+    '</div>',
+    '</div>'
+  ].join('');
+}
+
+function classicDetailHtml(hash) {
+  const h = hash || HASH;
+  return [
+    '<div class="container detail">',
+    '<a class="btn btn-default"><span class="glyphicon glyphicon-copy"></span> Copy to Clipboard</a>',
+    '<a id="magnetOpen" href="magnet:?xt=urn:btih:' + h + '&dn=Classic" class="btn btn-primary">',
+    '<span class="glyphicon glyphicon-save"></span> Open with BT Client</a>',
+    '<div id="magnetLink">magnet:?xt=urn:btih:' + h + '&dn=Classic</div>',
+    '</div>'
+  ].join('');
+}
+
 function tokenHtml() {
   return '<html><script>function uiauth(value){return "tok-1"}</script></html>';
 }
@@ -128,27 +170,36 @@ test('userscript requires the libraries and the official domains', function () {
   assert.equal(nasSource.includes('GM_addValueChangeListener'), false);
   assert.equal(coldSource.includes('GM_addValueChangeListener'), false);
   assert.equal(nasSource.includes('el-tree-node'), false);
-  ['btsow.yachts', 'btsow.lat', 'btsow.com', 'btsow.live', 'tellme.pw', '10.10.10.10', '10.144.0.1', 'GM_xmlhttpRequest', 'GM_getValue', 'GM_setValue', 'nas-xunlei-button.lib.js', 'btsow-cold.lib.js'].forEach(function (needle) {
+  ['btsow.yachts', 'btsow.lat', 'btsow.com', 'btsow.live', 'bt1.btsow.me', 'bt2.btsow.me', 'so2.btsow.top', 'tellme.pw', 'btsow.icu', '10.10.10.10', '10.144.0.1', 'GM_xmlhttpRequest', 'GM_getValue', 'GM_setValue', 'nas-xunlei-button.lib.js', 'btsow-cold.lib.js'].forEach(function (needle) {
     assert.equal(userSource.includes(needle), true, needle);
   });
-  assert.match(userSource, /@version\s+2\.3\.0/);
+  assert.match(userSource, /@version\s+2\.4\.0/);
   assert.match(userSource, /@match\s+\*:\/\/btsow\.yachts\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/\*\.btsow\.yachts\/\*/);
+  assert.match(userSource, /@match\s+\*:\/\/bt1\.btsow\.me\/\*/);
+  assert.match(userSource, /@match\s+\*:\/\/\*\.bt1\.btsow\.me\/\*/);
+  assert.match(userSource, /@match\s+\*:\/\/so2\.btsow\.top\/\*/);
+  assert.match(userSource, /@match\s+\*:\/\/\*\.so2\.btsow\.top\/\*/);
   assert.match(userSource, /@connect\s+btsow\.yachts/);
   assert.match(userSource, /@connect\s+\*\.btsow\.yachts/);
+  assert.match(userSource, /@connect\s+btsow\.icu/);
   assert.match(userSource, /@match\s+\*:\/\/btsow\.lat\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/btsow\.com\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/btsow\.live\/\*/);
   assert.match(coldSource, /@match\s+\*:\/\/btsow\.yachts\/\*/);
   assert.match(coldSource, /@match\s+\*:\/\/\*\.btsow\.yachts\/\*/);
+  assert.match(coldSource, /@match\s+\*:\/\/bt1\.btsow\.me\/\*/);
   assert.match(coldSource, /@connect\s+btsow\.yachts/);
   assert.match(coldSource, /@connect\s+\*\.btsow\.yachts/);
+  assert.match(coldSource, /@connect\s+btsow\.icu/);
   assert.match(nasSource, /VERSION = '2\.2\.0'/);
-  assert.match(coldSource, /VERSION = '2\.3\.0'/);
-  assert.match(coldSource, /FALLBACK_HOSTS = \['btsow\.yachts', 'btsow\.lat', 'btsow\.com', 'btsow\.live'\]/);
+  assert.match(coldSource, /VERSION = '2\.4\.0'/);
+  assert.match(coldSource, /FALLBACK_HOSTS = \['btsow\.yachts', 'btsow\.lat', 'btsow\.com', 'btsow\.live', 'bt1\.btsow\.me', 'bt2\.btsow\.me', 'so2\.btsow\.top'\]/);
   assert.match(nasSource, /resolveAvailableBtsowOrigin|NasXunleiButton/);
   assert.match(coldSource, /resolveAvailableBtsowOrigin/);
   assert.match(coldSource, /bts\.min\.js/);
+  assert.match(coldSource, /magnet\/detail\/hash\//);
+  assert.match(coldSource, /magnetOpen/);
 });
 
 test('isHost covers built-in domains and not unofficial mirrors', function () {
@@ -160,6 +211,9 @@ test('isHost covers built-in domains and not unofficial mirrors', function () {
   assert.equal(window.BtsowCold.isHost('www.btsow.lat'), true);
   assert.equal(window.BtsowCold.isHost('btsow.com'), true);
   assert.equal(window.BtsowCold.isHost('BTSOW.LIVE'), true);
+  assert.equal(window.BtsowCold.isHost('bt1.btsow.me'), true);
+  assert.equal(window.BtsowCold.isHost('bt2.btsow.me'), true);
+  assert.equal(window.BtsowCold.isHost('so2.btsow.top'), true);
   assert.equal(window.BtsowCold.isHost('tellme.pw'), false);
   assert.equal(window.BtsowCold.isHost('btsow.icu'), false);
   assert.equal(window.BtsowCold.isHost('btsow.lol'), false);
@@ -207,7 +261,7 @@ test('resolveAvailableBtsowOrigin prefers a portal host that serves the app', as
   assert.equal(window.BtsowCold.isHost('btsow.lol'), false);
   const calls = window.__requests.map(function (req) { return req.url; });
   assert.equal(calls.some(function (url) { return url.indexOf('https://btsow.lat/') !== -1; }), true);
-  assert.equal(calls.some(function (url) { return url.indexOf('btsow.icu') !== -1; }), false);
+  assert.equal(calls.some(function (url) { return url.indexOf('btsow.icu') !== -1; }), true);
   assert.equal(calls.some(function (url) { return url.indexOf('btsow.lol') !== -1; }), false);
   assert.equal(JSON.parse(window.GM_getValue('btsow_origin')).origin, 'https://btsow.example');
   const before = window.__requests.length;
@@ -382,6 +436,67 @@ test('hooks can replace or skip the NAS buttons', function () {
   assert.equal(node.nextElementSibling.classList.contains('file'), true);
   assert.match(node.textContent, new RegExp(HASH_UPPER));
   custom.close();
+});
+
+test('classic search rows mount NAS icons from /magnet/detail/hash links', async function () {
+  const window = createDom('https://so2.btsow.top/search/TEST', classicSearchHtml());
+  assert.equal(window.startBtsow(), true);
+  await new Promise(function (resolve) { setTimeout(resolve, 0); });
+  const link = window.document.querySelector('a[href*="/magnet/detail/hash/"]');
+  const nas = link.previousElementSibling;
+  assert.equal(window.document.documentElement.classList.contains('btsow-cold'), true);
+  assert.equal(nas.classList.contains('nasxl-btn--icon'), true);
+  assert.match(window.BtsowCold.magnetFromAnchor(link), new RegExp('btih:' + HASH_UPPER, 'i'));
+  assert.equal(window.document.querySelectorAll('.data-list > .row .nasxl-btn').length, 1);
+  window.close();
+});
+
+test('classic detail page mounts Download To Nas beside #magnetOpen', function () {
+  const window = createDom('https://so2.btsow.top/magnet/detail/hash/' + HASH_UPPER, classicDetailHtml());
+  assert.equal(window.startBtsow(), true);
+  const open = window.document.querySelector('#magnetOpen');
+  const button = open.nextElementSibling;
+  assert.equal(button.classList.contains('nasxl-btn'), true);
+  assert.equal(button.textContent, 'Download To Nas');
+  assert.equal(open.getAttribute('href').indexOf('magnet:?xt=urn:btih:' + HASH), 0);
+  window.close();
+});
+
+test('bt1 shell pages jump to the iframe origin before applying cold UI', function () {
+  const window = createDom('https://bt1.btsow.me/search/ABP-123', shellHtml('https://so2.btsow.top'));
+  const replaced = [];
+  window.__btsowNavigate = function (url) { replaced.push(String(url)); };
+  assert.equal(window.startBtsow(), true);
+  assert.deepEqual(replaced, ['https://so2.btsow.top/search/ABP-123']);
+  assert.equal(window.document.documentElement.classList.contains('btsow-cold'), false);
+  assert.equal(window.document.getElementById('btsow-cold-style'), null);
+  window.close();
+});
+
+test('probe follows classic iframe shells to the real search origin', async function () {
+  const window = createDom('https://missav.example/');
+  window.__routes.push(route(includes('tellme.pw/btsow'), function () {
+    return ok(portalHtml(['https://bt1.btsow.me']), 'https://tellme.pw/btsow');
+  }));
+  window.__routes.push(route(includes('btsow.icu'), function () {
+    return ok(icuHtml(['https://bt1.btsow.me', 'https://bt2.btsow.me']), 'https://btsow.icu/');
+  }));
+  window.__routes.push(route(includes('https://bt1.btsow.me/'), function (req) {
+    return ok(shellHtml('https://so2.btsow.top'), req.url);
+  }));
+  window.__routes.push(route(includes('https://bt2.btsow.me/'), function () {
+    return { via: 'error' };
+  }));
+  window.__routes.push(route(includes('https://so2.btsow.top/'), function (req) {
+    return ok(classicSearchHtml(), req.url);
+  }));
+  window.__routes.push(route(includes('https://btsow.yachts/'), function () { return { via: 'error' }; }));
+  window.__routes.push(route(includes('https://btsow.lat/'), function () { return { via: 'error' }; }));
+  window.__routes.push(route(includes('https://btsow.com/'), function () { return { via: 'error' }; }));
+  window.__routes.push(route(includes('https://btsow.live/'), function () { return { via: 'error' }; }));
+  assert.equal(await window.BtsowCold.resolveAvailableBtsowOrigin({ force: true }), 'https://so2.btsow.top');
+  assert.equal(await window.BtsowCold.searchUrl('ABP-123'), 'https://so2.btsow.top/search/ABP-123');
+  window.close();
 });
 
 function nasRoutes(extra) {

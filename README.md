@@ -1,27 +1,30 @@
 # bts_web_tool
 
-给 BTSOW 官方搜索站用的 Violentmonkey / Tampermonkey 脚本，版本 **2.3.0**。
+给 BTSOW 官方搜索站用的 Violentmonkey / Tampermonkey 脚本，版本 **2.4.0**。
 
 安装地址：
 
 https://raw.githubusercontent.com/Elijah-Neverdie/bts_web_tool/main/bts_web_tool.user.js
 
-页面会改成性冷淡排版。搜索结果左侧是一个下载图标，点一下就把该行磁力发给 NAS 迅雷，不打开详情页。搜索结果上没有复制按钮。详情页在 “Open with BT Client” 右侧仍是文字按钮 “Download To Nas”。下载走 NAS 迅雷（cnk3x/xunlei，端口 2345）的 HTTP 接口，不再打开后台迅雷网页当工人。
+页面会改成性冷淡排版，同时支持两套官方 UI：
+
+- **SPA（Quasar）**：`btsow.yachts` / `lat` / `com` / `live` 等，页面有 `bts.min.js`
+- **Classic（Bootstrap）**：`bt1.btsow.me` / `bt2.btsow.me` 是 iframe 外壳，真实应用在 `so2.btsow.top`（以及同类 `*.btsow.top`）。打开外壳时会跳到 iframe 里的源站再套样式和按钮
+
+搜索结果左侧是一个下载图标，点一下就把该行磁力发给 NAS 迅雷，不打开详情页。搜索结果上没有复制按钮。详情页在 “Open with BT Client” 右侧仍是文字按钮 “Download To Nas”。下载走 NAS 迅雷（cnk3x/xunlei，端口 2345）的 HTTP 接口，不再打开后台迅雷网页当工人。
 
 Via 脚本不要 `@require` 这个 `.user.js`。只要下面两个库。
 
 ## 官方域名
 
-防走失页是 https://tellme.pw/btsow 。2026-12-11 这一页的 `.tm-links` 列出：
+防走失页是 https://tellme.pw/btsow ，并同时参考 https://btsow.icu/ 。内置候选：
 
-- https://btsow.yachts （正在提供搜索；首页和 `/search/btsow` 都返回 200，页面带 `/res/js/bts.min.js`）
-- https://btsow.com （会跳到 https://btsow.yachts/ ，并继续提供搜索应用）
+- SPA：`btsow.yachts`、`btsow.lat`、`btsow.com`、`btsow.live`
+- Classic：`bt1.btsow.me`、`bt2.btsow.me`、`so2.btsow.top`
 
-https://btsow.lat 在同一次检查里连不上（broken pipe）。https://btsow.live 仍是内置候选。这四个域名都写在库里，探测一开始就并行进行，不必先等 tellme.pw。防走失页如果以后多了新的官方主机，刷新会把新主机加进同一次竞速，但不会挡住已经成功的探测。不会把防走失页本身当成搜索站，也不会把 tellme.pw 上没有的第三方镜像当成官方域名。
+探测一开始就并行进行，不必先等防走失页。探测到 iframe 外壳时，会继续探测外壳里的真实源站。可用的源站必须真的在提供搜索应用（SPA：`bts.min.js` / `bts-site-index`；Classic：`magnet/detail/hash`、`#magnetOpen` 或 `$APP_VIEW_URL`），并且最终主机不是 `tellme.pw` / `btsow.icu`。第一个确认可用的源站胜出，其余探测会中止。成功的源站会缓存下来，一直用到它真的失败；失败后再丢掉缓存，重新并行探测。不再按 12 小时过期。
 
-可用的源站必须真的在提供搜索应用（页面里有 `bts.min.js` 或 `bts-site-index`），并且最终主机不是 `tellme.pw`。第一个确认可用的源站胜出，其余探测会中止。成功的源站会缓存下来，一直用到它真的失败；失败后再丢掉缓存，重新并行探测。不再按 12 小时过期。
-
-`@match` 覆盖这四个域名和它们的子域名。第一次打开 `btsow.yachts` 及其子域名就会套上性冷淡排版，不必先等防走失页写进缓存。之后防走失页如果多了一个新域名，`BtsowCold.isHost()` 会在刷新列表后认出来；油猴脚本要在那个域名上自动运行，还得给 `@match` 加一行。
+`@match` 覆盖上述域名和它们的子域名（含 `*.btsow.me`、`*.btsow.top`）。第一次打开这些域名就会套上性冷淡排版，不必先等防走失页写进缓存。之后防走失页如果多了一个新域名，`BtsowCold.isHost()` 会在刷新列表后认出来；油猴脚本要在那个域名上自动运行，还得给 `@match` 加一行。
 
 ## 库
 
@@ -86,11 +89,16 @@ https://raw.githubusercontent.com/Elijah-Neverdie/bts_web_tool/main/lib/btsow-co
 // @grant    GM_getValue
 // @grant    GM_setValue
 // @connect  tellme.pw
+// @connect  btsow.icu
 // @connect  btsow.yachts
 // @connect  *.btsow.yachts
 // @connect  btsow.lat
 // @connect  btsow.com
 // @connect  btsow.live
+// @connect  bt1.btsow.me
+// @connect  bt2.btsow.me
+// @connect  so2.btsow.top
+// @connect  *.btsow.top
 // @connect  *
 ```
 
@@ -116,8 +124,8 @@ BtsowCold.searchUrl('DAL-013'); // Promise，例如 https://btsow.lat/search/DAL
 `resolveAvailableBtsowOrigin()` 和 `BtsowCold.searchUrl(code)` 走同一条路径：
 
 1. GM 键 `btsow_origin` 里已经有成功过的源站就直接用，不看它存了多久。没有 GM 时读 localStorage 键 `via-missav-btsow_origin`。
-2. 否则立刻并行探测内置的 `btsow.yachts`、`btsow.lat`、`btsow.com`、`btsow.live`，以及缓存里的官方主机。不等 tellme.pw。
-3. 同时请求 https://tellme.pw/btsow ，解析 `.tm-links`。新出现的官方主机会加入这一次竞速，但不会让已经成功的结果继续等。
+2. 否则立刻并行探测内置的 SPA / Classic 候选，以及缓存里的官方主机。不等防走失页。
+3. 同时请求 https://tellme.pw/btsow 与 https://btsow.icu/ 。新出现的官方主机会加入这一次竞速，但不会让已经成功的结果继续等。探测到 iframe 外壳时继续追真实源站。
 4. 页面里要有 `bts.min.js`（或 `bts-site-index`），并且最终主机不是 `tellme.pw`。脚本会读 `finalUrl` / `responseURL`。如果引擎不跟随跳转，就看 `Location` 再探测下一跳。`btsow.com` 这种别名会得到跳转之后真正的源站。第一个确认可用的源站胜出，其余探测中止。
 5. 把胜出的源站写回缓存。调用方发现它打不开时再传 `{ failedOrigin: origin }`，丢掉缓存并重新并行探测。
 
