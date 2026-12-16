@@ -1,6 +1,6 @@
 # bts_web_tool
 
-给 BTSOW 官方搜索站用的 Violentmonkey / Tampermonkey 脚本，版本 **2.4.5**。
+给 BTSOW 官方搜索站用的 Violentmonkey / Tampermonkey 脚本，版本 **2.4.6**。
 
 安装地址：
 
