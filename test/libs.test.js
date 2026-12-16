@@ -173,7 +173,7 @@ test('userscript requires the libraries and the official domains', function () {
   ['btsow.yachts', 'btsow.lat', 'btsow.com', 'btsow.live', 'bt1.btsow.me', 'bt2.btsow.me', 'so2.btsow.top', 'tellme.pw', 'btsow.icu', '10.10.10.10', '10.144.0.1', 'GM_xmlhttpRequest', 'GM_getValue', 'GM_setValue', 'nas-xunlei-button.lib.js', 'btsow-cold.lib.js'].forEach(function (needle) {
     assert.equal(userSource.includes(needle), true, needle);
   });
-  assert.match(userSource, /@version\s+2\.4\.1/);
+  assert.match(userSource, /@version\s+2\.4\.2/);
   assert.match(userSource, /@match\s+\*:\/\/btsow\.yachts\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/\*\.btsow\.yachts\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/bt1\.btsow\.me\/\*/);
@@ -193,7 +193,7 @@ test('userscript requires the libraries and the official domains', function () {
   assert.match(coldSource, /@connect\s+\*\.btsow\.yachts/);
   assert.match(coldSource, /@connect\s+btsow\.icu/);
   assert.match(nasSource, /VERSION = '2\.2\.0'/);
-  assert.match(coldSource, /VERSION = '2\.4\.1'/);
+  assert.match(coldSource, /VERSION = '2\.4\.2'/);
   assert.match(coldSource, /FALLBACK_HOSTS = \['btsow\.yachts', 'btsow\.lat', 'btsow\.com', 'btsow\.live', 'bt1\.btsow\.me', 'bt2\.btsow\.me', 'so2\.btsow\.top'\]/);
   assert.match(nasSource, /resolveAvailableBtsowOrigin|NasXunleiButton/);
   assert.match(coldSource, /resolveAvailableBtsowOrigin/);
@@ -467,7 +467,7 @@ test('bt1 shell pages jump to the iframe origin before applying cold UI', functi
   const replaced = [];
   window.__btsowNavigate = function (url) { replaced.push(String(url)); };
   assert.equal(window.startBtsow(), true);
-  assert.deepEqual(replaced, ['https://so2.btsow.top/search/ABP-123']);
+  assert.deepEqual(replaced, ['https://so2.btsow.top/search?key=ABP-123&ap=1']);
   assert.equal(window.document.documentElement.classList.contains('btsow-cold'), false);
   assert.equal(window.document.getElementById('btsow-cold-style'), null);
   window.close();
@@ -503,7 +503,7 @@ test('probe follows classic iframe shells to the real search origin', async func
   window.__routes.push(route(includes('https://btsow.com/'), function () { return { via: 'error' }; }));
   window.__routes.push(route(includes('https://btsow.live/'), function () { return { via: 'error' }; }));
   assert.equal(await window.BtsowCold.resolveAvailableBtsowOrigin({ force: true }), 'https://so2.btsow.top');
-  assert.equal(await window.BtsowCold.searchUrl('ABP-123'), 'https://so2.btsow.top/search/ABP-123');
+  assert.equal(await window.BtsowCold.searchUrl('ABP-123'), 'https://so2.btsow.top/search?key=ABP-123&ap=1');
   window.close();
 });
 
