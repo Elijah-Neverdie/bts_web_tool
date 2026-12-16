@@ -173,7 +173,7 @@ test('userscript requires the libraries and the official domains', function () {
   ['btsow.yachts', 'btsow.lat', 'btsow.com', 'btsow.live', 'bt1.btsow.me', 'bt2.btsow.me', 'so2.btsow.top', 'tellme.pw', 'btsow.icu', '10.10.10.10', '10.144.0.1', 'GM_xmlhttpRequest', 'GM_getValue', 'GM_setValue', 'nas-xunlei-button.lib.js', 'btsow-cold.lib.js'].forEach(function (needle) {
     assert.equal(userSource.includes(needle), true, needle);
   });
-  assert.match(userSource, /@version\s+2\.4\.0/);
+  assert.match(userSource, /@version\s+2\.4\.1/);
   assert.match(userSource, /@match\s+\*:\/\/btsow\.yachts\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/\*\.btsow\.yachts\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/bt1\.btsow\.me\/\*/);
@@ -193,7 +193,7 @@ test('userscript requires the libraries and the official domains', function () {
   assert.match(coldSource, /@connect\s+\*\.btsow\.yachts/);
   assert.match(coldSource, /@connect\s+btsow\.icu/);
   assert.match(nasSource, /VERSION = '2\.2\.0'/);
-  assert.match(coldSource, /VERSION = '2\.4\.0'/);
+  assert.match(coldSource, /VERSION = '2\.4\.1'/);
   assert.match(coldSource, /FALLBACK_HOSTS = \['btsow\.yachts', 'btsow\.lat', 'btsow\.com', 'btsow\.live', 'bt1\.btsow\.me', 'bt2\.btsow\.me', 'so2\.btsow\.top'\]/);
   assert.match(nasSource, /resolveAvailableBtsowOrigin|NasXunleiButton/);
   assert.match(coldSource, /resolveAvailableBtsowOrigin/);
@@ -481,7 +481,15 @@ test('probe follows classic iframe shells to the real search origin', async func
   window.__routes.push(route(includes('btsow.icu'), function () {
     return ok(icuHtml(['https://bt1.btsow.me', 'https://bt2.btsow.me']), 'https://btsow.icu/');
   }));
-  window.__routes.push(route(includes('https://bt1.btsow.me/'), function (req) {
+  // Real bt1/bt2 only serve the iframe shell on "/", while /search/* is nginx 404.
+  window.__routes.push(route(function (req) {
+    return req.url.indexOf('https://bt1.btsow.me/search/') === 0;
+  }, function () {
+    return { status: 404, responseText: '404', finalUrl: '', responseHeaders: '' };
+  }));
+  window.__routes.push(route(function (req) {
+    return req.url === 'https://bt1.btsow.me/' || req.url === 'https://bt1.btsow.me';
+  }, function (req) {
     return ok(shellHtml('https://so2.btsow.top'), req.url);
   }));
   window.__routes.push(route(includes('https://bt2.btsow.me/'), function () {
