@@ -173,7 +173,7 @@ test('userscript requires the libraries and the official domains', function () {
   ['btsow.yachts', 'btsow.lat', 'btsow.com', 'btsow.live', 'bt1.btsow.me', 'bt2.btsow.me', 'so2.btsow.top', 'tellme.pw', 'btsow.icu', '10.10.10.10', '10.144.0.1', 'GM_xmlhttpRequest', 'GM_getValue', 'GM_setValue', 'nas-xunlei-button.lib.js', 'btsow-cold.lib.js'].forEach(function (needle) {
     assert.equal(userSource.includes(needle), true, needle);
   });
-  assert.match(userSource, /@version\s+2\.4\.2/);
+  assert.match(userSource, /@version\s+2\.4\.3/);
   assert.match(userSource, /@match\s+\*:\/\/btsow\.yachts\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/\*\.btsow\.yachts\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/bt1\.btsow\.me\/\*/);
@@ -193,7 +193,7 @@ test('userscript requires the libraries and the official domains', function () {
   assert.match(coldSource, /@connect\s+\*\.btsow\.yachts/);
   assert.match(coldSource, /@connect\s+btsow\.icu/);
   assert.match(nasSource, /VERSION = '2\.2\.0'/);
-  assert.match(coldSource, /VERSION = '2\.4\.2'/);
+  assert.match(coldSource, /VERSION = '2\.4\.3'/);
   assert.match(coldSource, /FALLBACK_HOSTS = \['btsow\.yachts', 'btsow\.lat', 'btsow\.com', 'btsow\.live', 'bt1\.btsow\.me', 'bt2\.btsow\.me', 'so2\.btsow\.top'\]/);
   assert.match(nasSource, /resolveAvailableBtsowOrigin|NasXunleiButton/);
   assert.match(coldSource, /resolveAvailableBtsowOrigin/);
@@ -462,14 +462,12 @@ test('classic detail page mounts Download To Nas beside #magnetOpen', function (
   window.close();
 });
 
-test('bt1 shell pages jump to the iframe origin before applying cold UI', function () {
+test('bt1 shell pages drive the iframe search URL instead of top-level so2', function () {
   const window = createDom('https://bt1.btsow.me/search/ABP-123', shellHtml('https://so2.btsow.top'));
-  const replaced = [];
-  window.__btsowNavigate = function (url) { replaced.push(String(url)); };
   assert.equal(window.startBtsow(), true);
-  assert.deepEqual(replaced, ['https://so2.btsow.top/search?key=ABP-123&ap=1']);
-  assert.equal(window.document.documentElement.classList.contains('btsow-cold'), false);
-  assert.equal(window.document.getElementById('btsow-cold-style'), null);
+  const iframe = window.document.querySelector('iframe');
+  assert.ok(iframe);
+  assert.equal(iframe.getAttribute('src'), 'https://so2.btsow.top/search?key=ABP-123&ap=1');
   window.close();
 });
 
