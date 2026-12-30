@@ -2,11 +2,13 @@
 // @name         bts_web_tool
 // @name:zh-CN   bts_web_tool
 // @namespace    https://btsow.live/
-// @version      2.4.6
+// @version      2.4.7
 // @updateURL    https://raw.githubusercontent.com/Elijah-Neverdie/bts_web_tool/main/bts_web_tool.user.js
 // @downloadURL  https://raw.githubusercontent.com/Elijah-Neverdie/bts_web_tool/main/bts_web_tool.user.js
 // @description  Cold layout for official BTSOW search sites (SPA and Classic). Send a search result or the detail page to the NAS Xunlei engine.
 // @description:zh-CN  给 BTSOW 官方搜索站（SPA / Classic 两套 UI）套上性冷淡排版。搜索结果用下载图标把磁力发给 NAS 迅雷，详情页也可以发送。
+// @match        *://btsow.garden/*
+// @match        *://*.btsow.garden/*
 // @match        *://btsow.yachts/*
 // @match        *://*.btsow.yachts/*
 // @match        *://btsow.lat/*
@@ -32,6 +34,8 @@
 // @connect      10.144.0.1
 // @connect      tellme.pw
 // @connect      btsow.icu
+// @connect      btsow.garden
+// @connect      *.btsow.garden
 // @connect      btsow.yachts
 // @connect      *.btsow.yachts
 // @connect      btsow.lat
