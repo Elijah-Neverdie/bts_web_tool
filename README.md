@@ -1,6 +1,6 @@
 # bts_web_tool
 
-给 BTSOW 官方搜索站用的 Violentmonkey / Tampermonkey 脚本，版本 **2.4.6**。
+给 BTSOW 官方搜索站用的 Violentmonkey / Tampermonkey 脚本，版本 **2.4.7**。
 
 安装地址：
 
@@ -8,7 +8,7 @@ https://raw.githubusercontent.com/Elijah-Neverdie/bts_web_tool/main/bts_web_tool
 
 页面会改成性冷淡排版，同时支持两套官方 UI：
 
-- **SPA（Quasar）**：`btsow.yachts` / `lat` / `com` / `live` 等，页面有 `bts.min.js`
+- **SPA（Quasar）**：`btsow.garden` / `yachts` / `lat` / `com` / `live` 等，页面有 `bts.min.js`
 - **Classic（Bootstrap）**：`bt1.btsow.me` / `bt2.btsow.me` 是 iframe 外壳，真实应用在 `so2.btsow.top`（以及同类 `*.btsow.top`）。打开外壳时会跳到 iframe 里的源站再套样式和按钮
 
 搜索结果左侧是一个下载图标，点一下就把该行磁力发给 NAS 迅雷，不打开详情页。搜索结果上没有复制按钮。详情页在 “Open with BT Client” 右侧仍是文字按钮 “Download To Nas”。下载走 NAS 迅雷（cnk3x/xunlei，端口 2345）的 HTTP 接口，不再打开后台迅雷网页当工人。
@@ -19,7 +19,7 @@ Via 脚本不要 `@require` 这个 `.user.js`。只要下面两个库。
 
 防走失页是 https://tellme.pw/btsow ，并同时参考 https://btsow.icu/ 。内置候选：
 
-- SPA：`btsow.yachts`、`btsow.lat`、`btsow.com`、`btsow.live`
+- SPA：`btsow.garden`、`btsow.yachts`、`btsow.lat`、`btsow.com`、`btsow.live`
 - Classic：`bt1.btsow.me`、`bt2.btsow.me`、`so2.btsow.top`
 
 探测一开始就并行进行，不必先等防走失页。探测到 iframe 外壳时，会继续探测外壳里的真实源站。可用的源站必须真的在提供搜索应用（SPA：`bts.min.js` / `bts-site-index`；Classic：`magnet/detail/hash`、`#magnetOpen` 或 `$APP_VIEW_URL`），并且最终主机不是 `tellme.pw` / `btsow.icu`。第一个确认可用的源站胜出，其余探测会中止。成功的源站会缓存下来，一直用到它真的失败；失败后再丢掉缓存，重新并行探测。不再按 12 小时过期。
@@ -90,6 +90,8 @@ https://raw.githubusercontent.com/Elijah-Neverdie/bts_web_tool/main/lib/btsow-co
 // @grant    GM_setValue
 // @connect  tellme.pw
 // @connect  btsow.icu
+// @connect  btsow.garden
+// @connect  *.btsow.garden
 // @connect  btsow.yachts
 // @connect  *.btsow.yachts
 // @connect  btsow.lat
@@ -129,7 +131,7 @@ BtsowCold.searchUrl('DAL-013'); // Promise，例如 https://btsow.lat/search/DAL
 4. 页面里要有 `bts.min.js`（或 `bts-site-index`），并且最终主机不是 `tellme.pw`。脚本会读 `finalUrl` / `responseURL`。如果引擎不跟随跳转，就看 `Location` 再探测下一跳。`btsow.com` 这种别名会得到跳转之后真正的源站。第一个确认可用的源站胜出，其余探测中止。
 5. 把胜出的源站写回缓存。调用方发现它打不开时再传 `{ failedOrigin: origin }`，丢掉缓存并重新并行探测。
 
-官方主机列表单独存在 GM 键 `btsow_official_hosts`（localStorage 键 `via-missav-btsow_official_hosts`）。`isHost()` 对内置四个域名、它们的子域名，以及列表里的主机都返回 true。`tellme.pw` 返回 false。
+官方主机列表单独存在 GM 键 `btsow_official_hosts`（localStorage 键 `via-missav-btsow_official_hosts`）。`isHost()` 对内置 SPA 域名、Classic 主机、它们的子域名，以及列表里的主机都返回 true。`tellme.pw` 返回 false。
 
 搜索结果标题左侧是下载图标，可访问名称和提示都是 “Download To Nas”。点击只提交该行磁力。没有复制按钮。
 

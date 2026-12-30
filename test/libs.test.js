@@ -170,31 +170,39 @@ test('userscript requires the libraries and the official domains', function () {
   assert.equal(nasSource.includes('GM_addValueChangeListener'), false);
   assert.equal(coldSource.includes('GM_addValueChangeListener'), false);
   assert.equal(nasSource.includes('el-tree-node'), false);
-  ['btsow.yachts', 'btsow.lat', 'btsow.com', 'btsow.live', 'bt1.btsow.me', 'bt2.btsow.me', 'so2.btsow.top', 'tellme.pw', 'btsow.icu', '10.10.10.10', '10.144.0.1', 'GM_xmlhttpRequest', 'GM_getValue', 'GM_setValue', 'nas-xunlei-button.lib.js', 'btsow-cold.lib.js'].forEach(function (needle) {
+  ['btsow.garden', 'btsow.yachts', 'btsow.lat', 'btsow.com', 'btsow.live', 'bt1.btsow.me', 'bt2.btsow.me', 'so2.btsow.top', 'tellme.pw', 'btsow.icu', '10.10.10.10', '10.144.0.1', 'GM_xmlhttpRequest', 'GM_getValue', 'GM_setValue', 'nas-xunlei-button.lib.js', 'btsow-cold.lib.js'].forEach(function (needle) {
     assert.equal(userSource.includes(needle), true, needle);
   });
-  assert.match(userSource, /@version\s+2\.4\.4/);
+  assert.match(userSource, /@version\s+2\.4\.7/);
+  assert.match(userSource, /@match\s+\*:\/\/btsow\.garden\/\*/);
+  assert.match(userSource, /@match\s+\*:\/\/\*\.btsow\.garden\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/btsow\.yachts\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/\*\.btsow\.yachts\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/bt1\.btsow\.me\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/\*\.bt1\.btsow\.me\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/so2\.btsow\.top\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/\*\.so2\.btsow\.top\/\*/);
+  assert.match(userSource, /@connect\s+btsow\.garden/);
+  assert.match(userSource, /@connect\s+\*\.btsow\.garden/);
   assert.match(userSource, /@connect\s+btsow\.yachts/);
   assert.match(userSource, /@connect\s+\*\.btsow\.yachts/);
   assert.match(userSource, /@connect\s+btsow\.icu/);
   assert.match(userSource, /@match\s+\*:\/\/btsow\.lat\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/btsow\.com\/\*/);
   assert.match(userSource, /@match\s+\*:\/\/btsow\.live\/\*/);
+  assert.match(coldSource, /@match\s+\*:\/\/btsow\.garden\/\*/);
+  assert.match(coldSource, /@match\s+\*:\/\/\*\.btsow\.garden\/\*/);
   assert.match(coldSource, /@match\s+\*:\/\/btsow\.yachts\/\*/);
   assert.match(coldSource, /@match\s+\*:\/\/\*\.btsow\.yachts\/\*/);
   assert.match(coldSource, /@match\s+\*:\/\/bt1\.btsow\.me\/\*/);
+  assert.match(coldSource, /@connect\s+btsow\.garden/);
+  assert.match(coldSource, /@connect\s+\*\.btsow\.garden/);
   assert.match(coldSource, /@connect\s+btsow\.yachts/);
   assert.match(coldSource, /@connect\s+\*\.btsow\.yachts/);
   assert.match(coldSource, /@connect\s+btsow\.icu/);
   assert.match(nasSource, /VERSION = '2\.2\.0'/);
-  assert.match(coldSource, /VERSION = '2\.4\.4'/);
-  assert.match(coldSource, /FALLBACK_HOSTS = \['btsow\.yachts', 'btsow\.lat', 'btsow\.com', 'btsow\.live', 'bt1\.btsow\.me', 'bt2\.btsow\.me', 'so2\.btsow\.top'\]/);
+  assert.match(coldSource, /VERSION = '2\.4\.7'/);
+  assert.match(coldSource, /FALLBACK_HOSTS = \['btsow\.garden', 'btsow\.yachts', 'btsow\.lat', 'btsow\.com', 'btsow\.live', 'bt1\.btsow\.me', 'bt2\.btsow\.me', 'so2\.btsow\.top'\]/);
   assert.match(nasSource, /resolveAvailableBtsowOrigin|NasXunleiButton/);
   assert.match(coldSource, /resolveAvailableBtsowOrigin/);
   assert.match(coldSource, /bts\.min\.js/);
@@ -204,6 +212,9 @@ test('userscript requires the libraries and the official domains', function () {
 
 test('isHost covers built-in domains and not unofficial mirrors', function () {
   const window = createDom('https://example.com/');
+  assert.equal(window.BtsowCold.isHost('btsow.garden'), true);
+  assert.equal(window.BtsowCold.isHost('www.btsow.garden'), true);
+  assert.equal(window.BtsowCold.isHost('cdn.btsow.garden'), true);
   assert.equal(window.BtsowCold.isHost('btsow.yachts'), true);
   assert.equal(window.BtsowCold.isHost('www.btsow.yachts'), true);
   assert.equal(window.BtsowCold.isHost('cdn.btsow.yachts'), true);
@@ -219,11 +230,24 @@ test('isHost covers built-in domains and not unofficial mirrors', function () {
   assert.equal(window.BtsowCold.isHost('btsow.lol'), false);
   assert.equal(window.BtsowCold.isHost('notbtsow.lat'), false);
   assert.equal(window.BtsowCold.isHost('notbtsow.yachts'), false);
+  assert.equal(window.BtsowCold.isHost('notbtsow.garden'), false);
   assert.equal(window.GM_getValue('btsow_official_hosts', ''), '');
   window.close();
 });
 
-test('first visit to btsow.yachts starts the cold layout before the portal cache', function () {
+test('first visit to btsow.garden and btsow.yachts starts the cold layout before the portal cache', function () {
+  const garden = createDom('https://btsow.garden/search/btsow');
+  assert.equal(garden.GM_getValue('btsow_official_hosts', ''), '');
+  assert.equal(garden.startBtsow(), true);
+  assert.equal(garden.document.documentElement.classList.contains('btsow-cold'), true);
+  garden.close();
+
+  const gardenSub = createDom('https://cdn.btsow.garden/');
+  assert.equal(gardenSub.GM_getValue('btsow_official_hosts', ''), '');
+  assert.equal(gardenSub.startBtsow(), true);
+  assert.equal(gardenSub.document.documentElement.classList.contains('btsow-cold'), true);
+  gardenSub.close();
+
   const page = createDom('https://btsow.yachts/search/btsow');
   assert.equal(page.GM_getValue('btsow_official_hosts', ''), '');
   assert.equal(page.startBtsow(), true);
@@ -240,6 +264,26 @@ test('first visit to btsow.yachts starts the cold layout before the portal cache
   assert.equal(mirror.startBtsow(), false);
   assert.equal(mirror.document.documentElement.classList.contains('btsow-cold'), false);
   mirror.close();
+});
+
+test('garden SPA origin can win the official probe', async function () {
+  const window = createDom('https://missav.example/');
+  window.__routes.push(route(includes('tellme.pw/btsow'), function () {
+    return ok(portalHtml(['https://btsow.garden', 'https://btsow.com']), 'https://tellme.pw/btsow');
+  }));
+  window.__routes.push(route(includes('https://btsow.garden/'), function (req) {
+    return ok(appHtml(), req.url);
+  }));
+  window.__routes.push(route(includes('https://btsow.yachts/'), function () { return { via: 'error' }; }));
+  window.__routes.push(route(includes('https://btsow.lat/'), function () { return { via: 'error' }; }));
+  window.__routes.push(route(includes('https://btsow.com/'), function () { return { via: 'error' }; }));
+  window.__routes.push(route(includes('https://btsow.live/'), function () { return { via: 'error' }; }));
+  window.__routes.push(route(includes('https://bt1.btsow.me/'), function () { return { via: 'error' }; }));
+  window.__routes.push(route(includes('https://bt2.btsow.me/'), function () { return { via: 'error' }; }));
+  window.__routes.push(route(includes('https://so2.btsow.top/'), function () { return { via: 'error' }; }));
+  assert.equal(await window.resolveAvailableBtsowOrigin(), 'https://btsow.garden');
+  assert.equal(await window.BtsowCold.searchUrl('DAL-013'), 'https://btsow.garden/search/DAL-013');
+  window.close();
 });
 
 test('resolveAvailableBtsowOrigin prefers a portal host that serves the app', async function () {
@@ -496,6 +540,7 @@ test('probe follows classic iframe shells to the real search origin', async func
   window.__routes.push(route(includes('https://so2.btsow.top/'), function (req) {
     return ok(classicSearchHtml(), req.url);
   }));
+  window.__routes.push(route(includes('https://btsow.garden/'), function () { return { via: 'error' }; }));
   window.__routes.push(route(includes('https://btsow.yachts/'), function () { return { via: 'error' }; }));
   window.__routes.push(route(includes('https://btsow.lat/'), function () { return { via: 'error' }; }));
   window.__routes.push(route(includes('https://btsow.com/'), function () { return { via: 'error' }; }));
@@ -679,6 +724,7 @@ test('parallel probe returns the first usable origin, aborts the rest, and cache
   window.__routes.push(route(includes('tellme.pw/btsow'), function () {
     return Object.assign({ hold: true }, ok(portalHtml(['https://btsow.lat', 'https://btsow.com', 'https://btsow.example']), 'https://tellme.pw/btsow'));
   }));
+  window.__routes.push(route(includes('https://btsow.garden/'), holdApp));
   window.__routes.push(route(includes('https://btsow.yachts/'), holdApp));
   window.__routes.push(route(includes('https://btsow.lat/'), holdApp));
   window.__routes.push(route(includes('https://btsow.com/'), holdApp));
@@ -692,6 +738,7 @@ test('parallel probe returns the first usable origin, aborts the rest, and cache
     return window.__requests.filter(function (req) { return req.url.indexOf(host) !== -1; });
   }
   assert.ok(byHost('tellme.pw').length >= 1);
+  assert.equal(byHost('https://btsow.garden/').length, 1);
   assert.equal(byHost('https://btsow.yachts/').length, 1);
   assert.equal(byHost('https://btsow.lat/').length, 1);
   assert.equal(byHost('https://btsow.com/').length, 1);
@@ -699,9 +746,11 @@ test('parallel probe returns the first usable origin, aborts the rest, and cache
   assert.equal(byHost('btsow.example').length, 0);
   byHost('https://btsow.com/')[0].release();
   assert.equal(await pending, 'https://btsow.com/search/SSIS-001');
+  assert.equal(byHost('https://btsow.garden/')[0].aborted, true);
   assert.equal(byHost('https://btsow.yachts/')[0].aborted, true);
   assert.equal(byHost('https://btsow.lat/')[0].aborted, true);
   assert.equal(byHost('https://btsow.live/')[0].aborted, true);
+  assert.equal(byHost('https://btsow.garden/')[0].loaded, undefined);
   assert.equal(byHost('https://btsow.yachts/')[0].loaded, undefined);
   assert.equal(byHost('https://btsow.lat/')[0].loaded, undefined);
   assert.equal(byHost('https://btsow.live/')[0].loaded, undefined);
@@ -719,6 +768,7 @@ test('parallel probe returns the first usable origin, aborts the rest, and cache
   window.__routes.push(route(includes('tellme.pw/btsow'), function () {
     return ok(portalHtml(['https://btsow.lat']), 'https://tellme.pw/btsow');
   }));
+  window.__routes.push(route(includes('https://btsow.garden/'), function () { return { via: 'error' }; }));
   window.__routes.push(route(includes('https://btsow.yachts/'), function () { return { via: 'error' }; }));
   window.__routes.push(route(includes('https://btsow.com/'), function () { return { via: 'error' }; }));
   window.__routes.push(route(includes('https://btsow.live/'), function () { return { via: 'error' }; }));
